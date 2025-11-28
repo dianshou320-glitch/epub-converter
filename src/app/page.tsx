@@ -1,65 +1,112 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles } from 'lucide-react';
+import { FileUpload } from '@/components/FileUpload';
+import { ResultCard } from '@/components/ResultCard';
+import { EpubParser, ConversionResult } from '@/lib/epub-parser';
 
 export default function Home() {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [result, setResult] = useState<ConversionResult | null>(null);
+
+  const handleFileSelect = async (file: File) => {
+    setIsProcessing(true);
+    try {
+      // Small delay for UX to show the loading state
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      const parser = new EpubParser();
+      const conversionResult = await parser.parse(file);
+      setResult(conversionResult);
+    } catch (error) {
+      console.error('Conversion failed:', error);
+      alert('转换失败，请确保这是一个有效的 EPUB 文件。');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#0a0a0a] to-black flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      
+      {/* Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-1/2 -left-1/2 w-full h-full bg-primary/5 blur-[100px] rounded-full" />
+        <div className="absolute top-0 right-0 w-1/2 h-1/2 bg-purple-500/5 blur-[120px] rounded-full" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-4xl mx-auto space-y-12">
+        
+        {/* Header */}
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center space-y-4"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-primary mb-4">
+            <Sparkles className="w-3 h-3" />
+            <span>本地处理</span>
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-white">
+            EPUB 转 <span className="text-gradient">Markdown</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          
+          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
+            将电子书快速转换为干净、可编辑的 Markdown 文件。
+            安全、快速、完全免费。
           </p>
+        </motion.div>
+
+        {/* Main Content */}
+        <div className="relative min-h-[400px] flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            {!result ? (
+              <motion.div
+                key="upload"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
+                className="w-full"
+              >
+                <FileUpload 
+                  onFileSelect={handleFileSelect} 
+                  isProcessing={isProcessing} 
+                />
+                
+                {isProcessing && (
+                  <motion.div 
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="mt-8 flex flex-col items-center gap-3"
+                  >
+                    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <p className="text-sm text-gray-400 animate-pulse">正在转换中...</p>
+                  </motion.div>
+                )}
+              </motion.div>
+            ) : (
+              <ResultCard 
+                key="result" 
+                result={result} 
+                onReset={() => setResult(null)} 
+              />
+            )}
+          </AnimatePresence>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        {/* Footer */}
+        <motion.footer 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="text-center text-sm text-gray-600 pt-12"
+        >
+          <p>为作家和开发者设计</p>
+        </motion.footer>
+      </div>
+    </main>
   );
 }
